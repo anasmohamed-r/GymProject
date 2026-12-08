@@ -1,0 +1,144 @@
+﻿using AutoMapper;
+using GymProject.Entites;
+using GymProject.Repositories.Interfaces;
+using GymProject.Services.Interfaces;
+using GymProject.ViewModels.Member;
+
+namespace GymProject.Services.Classes
+{
+    public class MemberService : IMemberService
+    {
+        private readonly IMemberRepository memberRepo;
+        private readonly IMapper mapper;
+        private readonly IMembershipRepository membershipRepo;
+
+        //Inject AutoMapper To The Container
+        public MemberService(IMemberRepository memberRepo , IMapper mapper , IMembershipRepository membershipRepo)
+        {
+            this.memberRepo = memberRepo;
+            this.mapper = mapper;
+            this.membershipRepo = membershipRepo;
+        }
+
+        public async Task<IEnumerable<MemberViewModel>> GetAllMemberAsync(CancellationToken ct = default)
+        {
+            var member = await memberRepo.GetAllAsync(ct);
+
+            // Member -> MemberViewModel
+            //var MemberVm = member.Select(m => new MemberViewModel()
+            //{
+            //    Id = m.Id,
+            //    Name = m.Name,
+            //    Email = m.Email,
+            //    Phone = m.Phone,
+            //   Gender = m.Gender.ToString()
+            //});
+
+            // var member = await memberRepo.GetAllAsync(ct);
+            // Use the Result returned form the database (member) in the mapping process to convert it to the MemberViewModel type
+            // auto mapping
+            var MemberVm = mapper.Map<IEnumerable<MemberViewModel>>(member);
+
+            return MemberVm;
+        }
+
+        public async Task<MemberViewModel> GetMemberDetailsAsync(int id, CancellationToken ct = default)
+        {
+            var member = await memberRepo.GetByIdAsync(id, ct);
+            if (member is null) return null;
+
+            // Member -> MemberViewModel
+            var MemberVm = new MemberDetailsViewModel()
+            {
+                Id = member.Id,
+                Name = member.Name,
+                Email = member.Email,
+                Phone = member.Phone,
+                Gender = member.Gender.ToString(),
+                DateOfBirth = member.DateOfBirth.ToString(),
+                Address = $"{member.Address.street} , {member.Address.city} , {member.Address.BuildingNumber}"
+            };
+            return MemberVm;
+        }
+
+
+        public async Task<bool> AddAsync(CreateMemberViewModel createMember, CancellationToken ct = default)
+        {
+            // check Phone Number and Email
+            if (await memberRepo.CheckEmailPhoneAsync(m => m.Email == createMember.Email))
+            {
+                return false;
+            }
+
+            if (await memberRepo.CheckEmailPhoneAsync(m => m.Phone == createMember.Phone))
+            {
+                return false;
+            }
+
+            //Create Member
+            // CreateMemberViewModel -> Member
+
+           var member = mapper.Map<Member>(createMember);
+
+            var result = await memberRepo.AddAsync(member, ct) > 0;
+
+            return result;
+        }
+
+        public async Task<UpdateViewModel> GetMemberToUpdateAsync(int id, CancellationToken ct = default)
+        {
+            var member = await memberRepo.GetFirstOrDefault(m => m.Id == id, ct);
+
+            if (member is null) return null;
+
+            // Member -> UpdateViewModel
+            var MemberVm = mapper.Map<UpdateViewModel>(member);
+
+            return MemberVm;
+        }
+
+        public async Task<bool> UpdateMemberAsync(int id, UpdateViewModel updateModel, CancellationToken ct = default)
+        {
+            var member = await memberRepo.GetFirstOrDefault(m => m.Id == id, ct);
+
+            if (member is null) return false;
+
+            if (await memberRepo.CheckEmailPhoneAsync(m => m.Email == updateModel.Email && m.Id != id, ct))
+            {
+                return false;
+            }
+
+            if(await memberRepo.CheckEmailPhoneAsync(m => m.Phone == updateModel.Phone && m.Id != id , ct))
+            {
+                               return false;
+            }
+
+            // Update Member
+            // UpdateViewModel -> Member
+            mapper.Map(updateModel, member);
+
+            // you should make a method that update changes in the repository to make the Update
+            return await memberRepo.UpdateAsync(ct) > 0;
+        }
+
+        public async Task<bool> DeleteMemberAsync(int id, CancellationToken ct = default)
+        {
+            var member = await memberRepo.GetFirstOrDefault(m => m.Id == id, ct);
+
+            if (member is null)
+            {
+                return false;
+            }
+
+            var flag = await membershipRepo.AnyAsync(m => m.Id == id && m.EndDate > DateTime.Now, ct);
+
+            if (flag)
+            { 
+               return false;
+
+            }
+
+            return await memberRepo.DeleteAsync(member, ct) > 0;
+        }
+    }
+}

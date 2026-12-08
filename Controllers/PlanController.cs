@@ -2,9 +2,11 @@
 using GymProject.Entites;
 using GymProject.Repositories.Classes;
 using GymProject.Repositories.Interfaces;
+using GymProject.Services.Interfaces;
 using GymProject.ViewModels.Plan;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.Tasks;
 
 namespace GymProject.Controllers
 {
@@ -12,63 +14,33 @@ namespace GymProject.Controllers
     public class PlanController : Controller
     {
 
-        private readonly IPlanRepository planRepo;
-        private readonly IMembershipRepository membershipRepo;
+        
+        private readonly IPlanServices planService;
 
         //Dependency Injection Container
-        public PlanController(IPlanRepository planRepo , IMembershipRepository membershipRepo)
+        public PlanController(IPlanServices planService)
         {
-            this.planRepo = planRepo;
-            this.membershipRepo = membershipRepo;
+            this.planService = planService;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(CancellationToken ct)
         {
-            var plans = await planRepo.GetAllAsync();
-            //Cast from Plan to PlanViewModel
-            var PlanVM = plans.Select(p => new PlanViewModel()
-            {
-                Id = p.Id,
-                Name = p.Name,
-                Description = p.Description,
-                Price = p.Price,
-                DurationDays = p.DurationDays,
-                IsActive = p.IsActive
-            });
-
-
-            return View(PlanVM);
+          var  PlanVm = await planService.GetAllPlanAsync(ct);
+            return View(PlanVm);
         }
 
         [HttpGet]
         public async Task<IActionResult> Edit(int id , CancellationToken ct = default)
         {
-            var plan = await planRepo.GetByIdAsync(id, ct);
+            
 
-            if(plan is null || !plan.IsActive)
+            var PlanVm = await planService.GetPlanToUpdateAsync(id, ct);
+
+            if (PlanVm is null)
             {
-                TempData["ErrorMessage"] = "Cannot Update plan!";
+                TempData["ErrorMessage"] = "Plan Cannot Be Updated";
                 return RedirectToAction(nameof(Index));
             }
-            // you can not update Plan Already has Active Memberships
-            // so you want to get the memberships => (Has membership or not?)
-            var HasMemberships = await membershipRepo.AnyAsync(m => m.PlanId == id && m.EndDate > DateTime.Now, ct);
-            if (HasMemberships)
-            {
-                return RedirectToAction(nameof(Index));
-            }
-
-
-            //Mapping from Plan to EditPlanViewModel
-            EditPlanViewModel PlanVm = new EditPlanViewModel()
-            {
-                Name = plan.Name,
-                Description = plan.Description,
-                Price = plan.Price,
-                DurationDays = plan.DurationDays
-
-            };
-
 
             return View(PlanVm);
 
@@ -77,50 +49,57 @@ namespace GymProject.Controllers
         [HttpPost]
         public async Task<IActionResult> Edit( int id , EditPlanViewModel plan , CancellationToken ct)
         {
-            //Get plan from database
-            var planDb = await planRepo.GetByIdAsync(id);
+            // check if the inputs are valid or not
+            if (!ModelState.IsValid) return View(plan);
 
-            if (planDb is null || !planDb.IsActive)
+            var result = await planService.UpdatePlanAsync(id, plan, ct);
+
+            if (result)
             {
-                TempData["ErrorMessage"] = "Cannot Update Plan!";
-                return RedirectToAction(nameof(Index));
-            }
-
-
-            var HasMemberships = await membershipRepo.AnyAsync(m => m.PlanId == id && m.EndDate > DateTime.Now, ct);
-            if (HasMemberships)
-            {
-                TempData["ErrorMessage"] = "Cannot Update Plan!";
-                return RedirectToAction(nameof(Index));
-            }
-
-            
-            //assign the values from the view model to the entity
-            planDb.Price = plan.Price;
-            planDb.Description = plan.Description;
-            planDb.DurationDays = plan.DurationDays;
-            planDb.UpdatedAt = DateTime.Now;
-            //Ready to Update 
-            //Manual Mapping
-            //Update Local [Application]
-            // if you Want to Apply Update on DataBase -> SaveChanges() -> DbContext
-
-            var result = await planRepo.UpdateAsync(ct);
-
-            if(result > 0)
-            {
-                //success message
                 TempData["SuccessMessage"] = "Plan Updated Successfully";
                 return RedirectToAction(nameof(Index));
             }
-            // Modal Error 
-            ModelState.AddModelError(string.Empty, "Failed to Update Plan , Try Again Later...");
-            return View(plan);
+            else {
+
+                // Modal Error 
+                ModelState.AddModelError(string.Empty, "Failed to Update Plan , Try Again Later...");
+                return View(plan);
+
+            }
+
+
+
+           
 
         }
+
+
+        #region Active & Deactive Plan
+
+        [HttpPost]
+        public async Task<IActionResult> ToggleStatus( int id ,CancellationToken ct = default)
+        {
+            var result = await planService.ToggleActivationAsync(id, ct);
+            if (result)
+            {
+                TempData["SuccessfullMessage"] = " Plan Status Changed Successfully ";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Failed to Change Plan Status , Try Again Later...";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        #endregion
     }
 }
 
 
 //ModelState.AddModelError(String.Empty, "Message") -> asp-Validation-summary="modelonly"
 //asp-validation-for="PropertyName"
+
+//controller -> service -> Repository -> DbContext -> Database
+
+//service layer -> business logic -> validation -> mapping -> repository layer -> data access logic -> DbContext -> database
