@@ -108,7 +108,7 @@ namespace GymProject.Controllers
             if (memberVm is null)
             {
                 TempData["ErrorMessage"] = "Member Is Not Found";
-                RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index));
             }
 
             return View(memberVm);
@@ -128,7 +128,7 @@ namespace GymProject.Controllers
             {
                 TempData["ErrorMessage"] = "Member Is Not Found";
             }
-                return View();
+            return RedirectToAction(nameof(Index)); 
         }
     }
 }

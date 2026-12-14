@@ -1,10 +1,11 @@
 ﻿using GymProject.Entites;
+using System.Linq.Expressions;
 
 namespace GymProject.Repositories.Interfaces
 {
     public interface IPlanRepository
     {
-        Task<IEnumerable<Plan>> GetAllAsync(CancellationToken ct = default);
+        Task<IEnumerable<Plan>> GetAllAsync(Expression<Func<Plan , bool>>? exp,CancellationToken ct = default);
         Task<Plan?> GetByIdAsync(int id, CancellationToken ct = default);
         // Task GetByIdAsync(int id);
 
