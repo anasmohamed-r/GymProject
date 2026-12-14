@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using GymProject.Entites;
+using GymProject.Repositories.Classes;
 using GymProject.Repositories.Interfaces;
 using GymProject.Services.Interfaces;
 using GymProject.ViewModels.Member;
@@ -8,12 +9,12 @@ namespace GymProject.Services.Classes
 {
     public class MemberService : IMemberService
     {
-        private readonly IMemberRepository memberRepo;
+        private readonly IGenericRepository<Member> memberRepo;
         private readonly IMapper mapper;
-        private readonly IMembershipRepository membershipRepo;
+        private readonly IGenericRepository<Memberships> membershipRepo;
 
         //Inject AutoMapper To The Container
-        public MemberService(IMemberRepository memberRepo , IMapper mapper , IMembershipRepository membershipRepo)
+        public MemberService(IGenericRepository<Member> memberRepo , IMapper mapper , IGenericRepository<Memberships> membershipRepo)
         {
             this.memberRepo = memberRepo;
             this.mapper = mapper;
@@ -42,7 +43,7 @@ namespace GymProject.Services.Classes
             return MemberVm;
         }
 
-        public async Task<MemberViewModel> GetMemberDetailsAsync(int id, CancellationToken ct = default)
+        public async Task<MemberDetailsViewModel> GetMemberDetailsAsync(int id, CancellationToken ct = default)
         {
             var member = await memberRepo.GetByIdAsync(id, ct);
             if (member is null) return null;
@@ -65,12 +66,12 @@ namespace GymProject.Services.Classes
         public async Task<bool> AddAsync(CreateMemberViewModel createMember, CancellationToken ct = default)
         {
             // check Phone Number and Email
-            if (await memberRepo.CheckEmailPhoneAsync(m => m.Email == createMember.Email))
+            if (await memberRepo.AnyAsync(m => m.Email == createMember.Email))
             {
                 return false;
             }
 
-            if (await memberRepo.CheckEmailPhoneAsync(m => m.Phone == createMember.Phone))
+            if (await memberRepo.AnyAsync(m => m.Phone == createMember.Phone))
             {
                 return false;
             }
@@ -103,12 +104,12 @@ namespace GymProject.Services.Classes
 
             if (member is null) return false;
 
-            if (await memberRepo.CheckEmailPhoneAsync(m => m.Email == updateModel.Email && m.Id != id, ct))
+            if (await memberRepo.AnyAsync(m => m.Email == updateModel.Email && m.Id != id, ct))
             {
                 return false;
             }
 
-            if(await memberRepo.CheckEmailPhoneAsync(m => m.Phone == updateModel.Phone && m.Id != id , ct))
+            if(await memberRepo.AnyAsync(m => m.Phone == updateModel.Phone && m.Id != id , ct))
             {
                                return false;
             }
