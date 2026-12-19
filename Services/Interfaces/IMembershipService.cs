@@ -11,5 +11,7 @@ namespace GymProject.Services.Interfaces
         Task<IEnumerable<MemberSelectListViewModel>> GetMemberDropDownAsync(CancellationToken ct = default);
 
         Task<bool> CreateMembershipAsync(CreateMembershipViewModel createMembership, CancellationToken ct = default);
+
+        Task<bool> CancelMembershipAsync(int id, CancellationToken ct = default);
     }
 }

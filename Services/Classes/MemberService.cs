@@ -12,13 +12,17 @@ namespace GymProject.Services.Classes
         private readonly IGenericRepository<Member> memberRepo;
         private readonly IMapper mapper;
         private readonly IGenericRepository<Memberships> membershipRepo;
+        private readonly IAttachmentService attachmentServ;
+        private readonly MemberRepository memRepo;
 
         //Inject AutoMapper To The Container
-        public MemberService(IGenericRepository<Member> memberRepo , IMapper mapper , IGenericRepository<Memberships> membershipRepo)
+        public MemberService(IGenericRepository<Member> memberRepo , IMapper mapper , IGenericRepository<Memberships> membershipRepo , IAttachmentService attachmentServ , MemberRepository memRepo)
         {
             this.memberRepo = memberRepo;
             this.mapper = mapper;
             this.membershipRepo = membershipRepo;
+            this.attachmentServ = attachmentServ;
+            this.memRepo = memRepo;
         }
 
         public async Task<IEnumerable<MemberViewModel>> GetAllMemberAsync(CancellationToken ct = default)
@@ -78,10 +82,21 @@ namespace GymProject.Services.Classes
 
             //Create Member
             // CreateMemberViewModel -> Member
+            //upload member photo
+            using var stream = createMember.PhotoFile.OpenReadStream();
+
+            // The photo variable only has the photo name
+            var photo = await attachmentServ.UploadAsunc(stream , createMember.PhotoFile.FileName , "Members Photo" );
 
            var member = mapper.Map<Member>(createMember);
+            member.Photo = photo;
 
             var result = await memberRepo.AddAsync(member, ct) > 0;
+
+            if(result == false)
+            {
+                attachmentServ.Delete(member.Photo , "MembersPhoto");
+            }
 
             return result;
         }
@@ -139,7 +154,19 @@ namespace GymProject.Services.Classes
 
             }
 
-            return await memberRepo.DeleteAsync(member, ct) > 0;
+            var result = await memberRepo.DeleteAsync(member, ct) > 0;
+
+            if(result && member.Photo is not null)
+            {
+                attachmentServ.Delete(member.Photo, "MembersPhoto");
+            }
+
+            return result;
+        }
+
+        public async Task<string?> GetMemberPhotoAsync(int memberId, CancellationToken ct = default)
+        {
+            return await memRepo.GetMemberPhoto(memberId, ct);
         }
     }
 }

@@ -45,5 +45,20 @@ namespace GymProject.Controllers
             }
             return View(createMembership);
         }
+
+        [HttpPost]
+        public async Task<IActionResult> Cancel(int id , CancellationToken ct = default)
+        {
+            var result = await membershipService.CancelMembershipAsync(id, ct);
+            if (result)
+            {
+                TempData["SuccessMessage"] = "Membership Cancelled Successfully";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Cannot Cancel Membership";
+            }
+                return RedirectToAction(nameof(Index));
+        }
     }
 }

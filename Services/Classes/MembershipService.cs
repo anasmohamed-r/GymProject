@@ -74,5 +74,22 @@ namespace GymProject.Services.Classes
 
             return await membershipRepo.AddAsync(membership , ct) > 0;
         }
+
+        public async Task<bool> CancelMembershipAsync(int id, CancellationToken ct = default)
+        {
+            var result = await membershipRepo.GetFirstOrDefault(m => m.Id == id, ct);
+            if (result is null) return false;
+
+            if (result.StartDate > DateTime.Now)
+            {
+                return await membershipRepo.DeleteAsync(result , ct) > 0;
+            }
+            else
+            {
+                result.StartDate = DateTime.Now;
+                result.UpdatedAt = DateTime.Now;
+                return await membershipRepo.UpdateAsync(ct) > 0;
+            }
+        }
     }
 }

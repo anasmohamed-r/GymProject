@@ -19,5 +19,7 @@ namespace GymProject.Repositories.Interfaces
         public Task<int> UpdateAsync(CancellationToken ct = default);
 
         public Task<int> DeleteAsync(TEntity member, CancellationToken ct = default);
+
+        public Task<int> CountAsync(Expression<Func<TEntity, bool>>? exp, CancellationToken ct = default);
     }
 }
