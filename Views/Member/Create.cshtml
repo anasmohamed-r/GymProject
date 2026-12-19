@@ -12,8 +12,57 @@
     </div>
 </div>
 
-<form asp-action="Create" method="post" class="card-r form-card">
+<form asp-action="Create" method="post" class="card-r form-card" enctype="multipart/form-data"> @*Don't forget the enctype to make the form know that there is an attachment*@
     <div asp-validation-summary="ModelOnly" class="form-alert"></div>
+    <div class="form-section">
+
+        <h2 class="form-section-title">Personal info</h2>
+        <div class="form-section">
+            <h2 class="form-section-title">Profile photo</h2>
+            <p class="form-section-hint">JPG or PNG, up to 5 MB.</p>
+            <label class="photo-drop">
+                <span class="avatar" id="photo-preview"><i class="bi bi-camera"></i></span>
+                <span>
+                    <strong>Choose a photo</strong>
+                    <small>Click to browse your files</small>
+                </span>
+                <input asp-for="PhotoFile" type="file" accept=".jpg,.jpeg,.png" data-photo-input="#photo-preview" />
+            </label>
+            <span asp-validation-for="PhotoFile" class="field-error"></span>
+        </div>
+
+        <p class="form-section-hint">Email and phone must be unique.</p>
+        <div class="form-grid">
+            <div class="field full">
+                <label asp-for="Name">Full name</label>
+                <input asp-for="Name" class="input-r" placeholder="e.g. Ahmed Hassan" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="input-r" placeholder="name@example.com" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Phone"></label>
+                <input asp-for="Phone" class="input-r" placeholder="01xxxxxxxxx" />
+                <span asp-validation-for="Phone" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="DateOfBirth"></label>
+                <input asp-for="DateOfBirth" type="date" class="input-r" />
+                <span asp-validation-for="DateOfBirth" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label>Gender</label>
+                <div class="segmented">
+                    <label><input type="radio" asp-for="Gender" value="@Gender.Male" /><span><i class="bi bi-gender-male"></i> Male</span></label>
+                    <label><input type="radio" asp-for="Gender" value="@Gender.Female" /><span><i class="bi bi-gender-female"></i> Female</span></label>
+                </div>
+                <span asp-validation-for="Gender" class="field-error"></span>
+            </div>
+        </div>
+    </div>
     <div class="form-section">
         <h2 class="form-section-title">Personal info</h2>
         <p class="form-section-hint">Email and phone must be unique.</p>

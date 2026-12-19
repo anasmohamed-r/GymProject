@@ -15,6 +15,11 @@ namespace GymProject.Repositories.Classes
             this.dbContext = dbContext;
         }
 
+        public Task<string?> GetMemberPhoto(int MemberId, CancellationToken ct = default)
+        {
+            return dbContext.Members.AsNoTracking().Where(m => m.Id == MemberId).Select(m => m.Photo).FirstOrDefaultAsync(ct);
+        }
+
         //public async Task<IEnumerable<Member>> GetAllAsync(CancellationToken ct = default)
         //{
         //    return await dbContext.Members.AsNoTracking().ToListAsync(ct);

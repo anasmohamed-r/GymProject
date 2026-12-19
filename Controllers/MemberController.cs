@@ -8,10 +8,12 @@ namespace GymProject.Controllers
     public class MemberController : Controller
     {
         private readonly IMemberService memberService;
+        private readonly IAttachmentService attachmentService;
 
-        public MemberController(IMemberService MemberService)
+        public MemberController(IMemberService MemberService , IAttachmentService attachmentService)
         {
             memberService = MemberService;
+            this.attachmentService = attachmentService;
         }
         public async Task<IActionResult> Index(CancellationToken ct =default)
         {
@@ -129,6 +131,23 @@ namespace GymProject.Controllers
                 TempData["ErrorMessage"] = "Member Is Not Found";
             }
             return RedirectToAction(nameof(Index)); 
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Picture(int id , CancellationToken ct = default)
+        {
+            var photo = await memberService.GetMemberPhotoAsync(id, ct);
+
+            if (string.IsNullOrEmpty(photo)) return NotFound();
+
+            // if the photo Exists in The DB it Exists in the application
+
+            var file = attachmentService.GetFile(photo, "MembersPhoto");
+
+            if (file is null) return NotFound();
+
+            return File(file.Value.stream , file.Value.contentType);
+
         }
     }
 }

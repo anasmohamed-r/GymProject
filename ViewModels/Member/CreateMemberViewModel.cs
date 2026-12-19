@@ -5,6 +5,8 @@ namespace GymProject.ViewModels.Member
 {
     public class CreateMemberViewModel
     {
+        [Required(ErrorMessage ="Member Photo is required")]
+        public IFormFile PhotoFile { get; set; }
         public int Id { get; set; }
 
         [Required(ErrorMessage = "Name Is Required")]

@@ -18,6 +18,8 @@ namespace GymProject.Repositories.Interfaces
         //public Task<int> UpdateAsync(CancellationToken ct = default);
 
         //public Task<int> DeleteAsync(Member member, CancellationToken ct = default);
+
+        public Task<string?> GetMemberPhoto(int MemberId , CancellationToken ct = default);
     }
 }
 
